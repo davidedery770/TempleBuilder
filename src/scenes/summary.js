@@ -63,6 +63,8 @@ export class SummaryScene {
     this.givon = params.givon || null;
     this.lebanon = params.lebanon || null;
     this.temple = params.temple || null;
+    this.hanukkah = params.hanukkah || null;
+    this.herod = params.herod || null;
     this.materialCounts = params.materialCounts || null;
     this.stones = params.stones ?? null;
     this.showKnowledge = false;
@@ -210,7 +212,9 @@ export class SummaryScene {
       });
       return;
     }
-    const entries=this.temple?[['menorah',`${this.temple.puzzles}/3 חִידוֹת אוֹר`],['laver',`${this.temple.rimonim}/${this.temple.total} רִמּוֹנִים`]]
+    const entries=this.herod?[['table',`${this.herod.peace}/${this.herod.total} 🤝`],['stone',`${this.herod.marbles}/${this.herod.marbleTotal} שַׁיִשׁ`]]
+      :this.hanukkah?[['altar',this.hanukkah.altar?'✓':'—'],['oil',`${this.hanukkah.clues}/4 רְמָזִים`]]
+      :this.temple?[['menorah',`${this.temple.puzzles}/3 חִידוֹת אוֹר`],['laver',`${this.temple.rimonim}/${this.temple.total} רִמּוֹנִים`]]
       :this.lebanon?[['boards',`${this.lebanon.cedars}/${this.lebanon.cedarTotal} אֲרָזִים`],['altar',`${this.lebanon.hewn}/${this.lebanon.hewnTotal} אֲבָנִים`]]
       :this.givon?[['menorah',`${this.givon.proverbs}/${this.givon.total} מְשָׁלִים`],['olive',`${this.givon.foxes}/5 שׁוּעָלִים`]]
       :this.stealth?[['table',this.stealth.delivered?'✓':'—']]
@@ -257,7 +261,9 @@ export class SummaryScene {
       { label: 'זְמַן', value: this._formatTime(this.time) },
     ] : [
       { label: 'נִקּוּד',    value: Math.floor(this.shownScore).toLocaleString('he-IL') },
-      this.temple ? { label: 'רִמּוֹנֵי זָהָב', value: `${this.temple.rimonim}/${this.temple.total}` }
+      this.herod ? { label: 'רִיבִים שֶׁהֻשְׁלְמוּ', value: `${this.herod.peace}/${this.herod.total}` }
+        : this.hanukkah ? { label: 'רְמָזִים שֶׁנִּמְצְאוּ', value: `${this.hanukkah.clues}/4` }
+        : this.temple ? { label: 'רִמּוֹנֵי זָהָב', value: `${this.temple.rimonim}/${this.temple.total}` }
         : this.lebanon ? { label: 'קוֹרוֹת אֶרֶז', value: `${this.lebanon.cedars}/${this.lebanon.cedarTotal}` }
         : this.givon ? { label: 'מְשָׁלִים', value: `${this.givon.proverbs}/${this.givon.total}` }
         : this.stealth ? { label: 'פְּעָמִים שֶׁנִּרְאֵיתֶם', value: String(this.stealth.caught) }

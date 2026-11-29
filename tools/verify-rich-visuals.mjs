@@ -88,7 +88,7 @@ check('all 14 levels retain real numbers, seven chapters, lock gating and planne
   s.enter({ focus: 2 }); s._select(); assert.equal(went.length, 0);
   save.unlockLevel(4); s.enter({ focus: 2 }); s._select();
   assert.equal(went[0][0], 'construction');
-  s.enter({ focus: 11 }); save.data.unlocked = 14;
+  s.enter({ focus: LEVELS.find(l => !l.ready).id }); save.data.unlocked = 14;
   s._select(); assert.equal(went.length, 1, 'unimplemented level cannot launch even when unlocked');
   s.art = { camp: {}, river: {}, hills: {}, jerusalem: {} };
   s.update(1 / 60); s.draw(context());

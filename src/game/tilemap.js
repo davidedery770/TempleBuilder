@@ -31,6 +31,7 @@ export const TILE_DEFS = {
   '=': { solid: false, kind: 'plank', platform: true },  // קרש דק — מעבר מלמטה
   '^': { solid: false, kind: 'spike',  hazard: true  },  // יתדות
   'C': { solid: true,  kind: 'crack'  },  // אבן סדוקה — נשברת באור המטה (שלב 9)
+  'P': { solid: true,  kind: 'people' },  // קהל שחוסם מעבר עד שמשכינים שלום (שלב 12) — לא מצויר כאריח
 };
 
 export class TileMap {

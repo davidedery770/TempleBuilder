@@ -113,7 +113,11 @@ export class ConstructionScene {
     } else if (over) input.cursor = this.drag ? 'grabbing' : 'grab';
   }
   get locationHintVisible() {
-    return !this.complete && !!this.selected && canPlace(this.selected, this.placed);
+    // The child first reads the verse and tries; the blue footprint is earned by asking (C / hint button)
+    // or after a few wrong drops, so placement stays a small act of understanding rather than tracing.
+    const p = this.selected;
+    return !this.complete && !!p && canPlace(p, this.placed)
+      && (this.hint || (this.failedPlacements.get(p.id) || 0) >= AUTO_HINT_ATTEMPTS);
   }
   _row(i) { return { x: 650, y: 125 + i * 62, w: 280, h: 56 }; }
   _say(message) {

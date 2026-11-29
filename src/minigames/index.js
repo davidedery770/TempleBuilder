@@ -22,6 +22,9 @@ import { ShowbreadGame } from './showbread.js';
 import { DreamChoiceGame } from './dreamChoice.js';
 import { StoneFitGame } from './stoneFit.js';
 import { LevitesGame } from './levites.js';
+import { JarSealGame } from './jarSeal.js';
+import { QuarrelGame } from './quarrel.js';
+import { TempleModelGame } from './templeModel.js';
 
 const KINDS = {
   trivia: TriviaGame,
@@ -40,6 +43,9 @@ const KINDS = {
   dreamChoice: DreamChoiceGame,
   stoneFit: StoneFitGame,
   levites: LevitesGame,
+  jarSeal: JarSealGame,
+  quarrel: QuarrelGame,
+  templeModel: TempleModelGame,
 };
 
 /** @returns {object} מופע מיני-משחק */

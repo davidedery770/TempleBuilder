@@ -31,6 +31,17 @@ import { buildLevel07 } from '../data/level07.js';
 import { buildLevel08, DREAM } from '../data/level08.js';
 import { buildLevel09 } from '../data/level09.js';
 import { buildLevel10 } from '../data/level10.js';
+import { buildLevel11 } from '../data/level11.js';
+import {
+  drawHanukkahBackdrop, hanukkahTilePainter, drawPurifyOverlay, drawAltarSite, drawJarNiche,
+  drawRestoredMenorah, drawClueScroll, drawWholeStone,
+} from '../core/hanukkahArt.js';
+import { CLUES, CLUE_ORDER } from '../minigames/jarSeal.js';
+import { buildLevel12, STEPS as HEROD_STEPS } from '../data/level12.js';
+import {
+  drawHerodBackdrop, herodTilePainter, drawStoaColumn, drawSoreg, drawFifteenSteps, drawQuarrelPair,
+  drawMarble, drawModelTable, drawAllies,
+} from '../core/herodArt.js';
 import {
   drawTempleBackdrop, templeTilePainter, drawMirror, drawBeam, drawBeamSource, drawBeamTarget, drawCart,
   drawGoldPomegranate, drawPillars, drawBronzeSea, drawCrowd,
@@ -73,6 +84,8 @@ const LEVEL_BUILDERS = {
   8: buildLevel08,
   9: buildLevel09,
   10: buildLevel10,
+  11: buildLevel11,
+  12: buildLevel12,
 };
 
 /**
@@ -111,12 +124,16 @@ export function traceBeam(pz, map) {
   return { points, hit: false };
 }
 
+/** השורה השנייה במגילת רמז (שלב 11) — קבועה, כדי שיהיה לה דיבוב */
+export const CLUE_KEPT = 'הָרֶמֶז נִשְׁמָר לְמַעְלָה, וְהוּא יַעֲזֹר לִמְצֹא אֶת הַפַּךְ הַטָּהוֹר.';
+
 /** כמה שניות בתוך אלומת הצופה עד שהוא "רואה" (שלב 7) */
 export const SUSPICION_TIME = 0.5;
 
 /** אייקון קטן מעל תחנת ידע, לפי סוג המיני-משחק */
 const STATION_ICON = { trivia: '❓', weaving: '🧵', sorting: '🧺', matching: '↔', waterChannels:'💧', olivePress:'🫒',
-  memory: '▦', planningMaze: '↱', heart: '♡', showbread: '🍞', dreamChoice: '✨', stoneFit: '🧱', levites: '🎵' };
+  memory: '▦', planningMaze: '↱', heart: '♡', showbread: '🍞', dreamChoice: '✨', stoneFit: '🧱', levites: '🎵', jarSeal: '🏺',
+  quarrel: '⚡', templeModel: '🏛' };
 
 export class PlayScene {
   constructor() {
@@ -141,6 +158,8 @@ export class PlayScene {
     if (levelId === 5) this.map.tilePainter = drawShilohTile;
     if (levelId === 9) this.map.tilePainter = lebanonTilePainter;
     if (levelId === 10) this.map.tilePainter = templeTilePainter;
+    if (levelId === 11) this.map.tilePainter = hanukkahTilePainter;
+    if (levelId === 12) { this.map.tilePainter = herodTilePainter; this.map.stepCols = [HEROD_STEPS.from, HEROD_STEPS.to]; }
     if (levelId === 8) {
       // Dream floor and walls are soft clouds; the rest of Gibeon keeps the regular ground.
       this.map.tilePainter = (ctx, ch, x, y, col, row, layer, map) => {
@@ -214,6 +233,20 @@ export class PlayScene {
     this.nearMirror = null;
     this.rimonim = 0;
     this.cloudFill = 0;
+    // --- נס פך השמן (שלב 11): טיהור אזורים, יהודה המלווה, מזבח ורמזים ---
+    this.zones = (this.def.zones || []).map(z => ({ ...z, purify: 0, target: false }));
+    this.gates = (this.def.gates || []).map(g => ({ ...g, open: false }));
+    this.wholeStones = 0;
+    this.altarBuilt = false;
+    this.clues = new Set();
+    this.menorahLit = 0;
+    this._judahInside = false;
+    this._hanukkahWarn = {};
+    // --- תפארת הורדוס (שלב 12): משפטי הלל, ריבים שמשכינים בהם שלום, בעלי ברית ושיש ---
+    this.sayingsKnown = false;
+    this.allies = [];
+    this.quarrelsDone = 0;
+    this.marbles = 0;
 
     this.game.camera.setBounds(0, 0, this.map.pixelW, this.map.pixelH);
     this.game.camera.snapTo(this.player.centerX, this.player.centerY);
@@ -451,6 +484,7 @@ export class PlayScene {
     this._updateLebanon(audio);
     this._updateSea(audio);
     this._updatePuzzles(input, audio);
+    this._updateHanukkah(dt, audio);
     this._updateStations(input, audio, dt);
     this._updateHarvestFeatures(input, audio);
     this._checkExit(audio);
@@ -596,6 +630,16 @@ export class PlayScene {
 
       if (!rectsOverlap(player, p.hitbox)) continue;
 
+      // A stone dressed with iron is not taken: the child learns to tell it apart by looking.
+      if (p.type === 'ironStone') {
+        if (!p.rejected) {
+          p.rejected = true;
+          this.hud.showBanner('אֶבֶן שֶׁנָּגַע בָּהּ בַּרְזֶל', 'לֹא בּוֹנִים בָּהּ מִזְבֵּחַ — מְחַפְּשִׂים אֲבָנִים שְׁלֵמוֹת', 2.6);
+          audio.denied();
+        }
+        continue;
+      }
+
       p.collected = true;
       this._collect(p, audio);
     }
@@ -676,6 +720,41 @@ export class PlayScene {
         this.particles.floatText(cx, cy - 8, `${this.rimonim}/${total}`, '#ffe39a');
         if (this.rimonim === 1) this.hud.showBanner('רִמּוֹן זָהָב!', 'כְּמוֹ הָרִמּוֹנִים שֶׁעַל כּוֹתְרוֹת יָכִין וּבֹעַז', 2);
         audio.pickup(5);
+        break;
+      }
+
+      case 'wholeStone': {
+        this.wholeStones++;
+        const need = this.def.altar.required;
+        this.score += p.value;
+        this.particles.burst(cx, cy, '#fff6d8', 14, 150);
+        this.particles.floatText(cx, cy - 8, `${this.wholeStones}/${need}`, '#ffffff');
+        if (this.wholeStones === 1) this.hud.showBanner('אֶבֶן שְׁלֵמָה!', 'חֲלָקָה וּמְעֻגֶּלֶת — בַּרְזֶל לֹא נָגַע בָּהּ', 2.2);
+        else if (this.wholeStones === need) this.hud.showBanner('יֵשׁ שֵׁשׁ אֲבָנִים שְׁלֵמוֹת', 'מְבִיאִים אוֹתָן אֶל סִימוּן הַמִּזְבֵּחַ', 2.4);
+        audio.pickup(5);
+        break;
+      }
+
+      case 'marble': {
+        this.marbles++;
+        const total = this.pickups.filter(x => x.type === 'marble').length;
+        this.score += p.value;
+        this.particles.burst(cx, cy, '#e6f2ff', 14, 150);
+        this.particles.floatText(cx, cy - 8, `${this.marbles}/${total}`, '#ffffff');
+        if (this.marbles === 1) this.hud.showBanner('אֶבֶן שַׁיִשׁ!', 'שׁוּרוֹת שַׁיִשׁ לָבָן וּכְחַלְחַל — ״כְּמוֹ גַּלֵּי הַיָּם״ · בָּבָא בָּתְרָא ד׳ ע״א', 2.6);
+        audio.pickup(5);
+        break;
+      }
+
+      case 'clue': {
+        // The clue is shown in full now and kept: it is what the child will reason with at the jar niche.
+        this.clues.add(p.kind);
+        this.score += p.value;
+        this.particles.burst(cx, cy, '#fff0a8', 20, 170);
+        const c = CLUES[p.kind];
+        // A short dialog (not a passing banner) makes sure the clue is actually read once.
+        this.hud.showDialog(`מְגִלַּת רֶמֶז ${this.clues.size} מִתּוֹךְ 4`, [c.text, CLUE_KEPT]);
+        audio.relic();
         break;
       }
 
@@ -818,6 +897,10 @@ export class PlayScene {
       n.talked = true;
       this.hud.showDialog(n.name, n.lines);
       if (n.cardId) this._unlockCard(n.cardId);
+      if (n.teachesSayings) {
+        this.sayingsKnown = true;
+        this._afterDialog = { title: 'אַרְבָּעָה מִשְׁפָּטִים שֶׁל הִלֵּל — אִתְּכֶם', sub: 'בְּכָל רִיב בּוֹחֲרִים אֶת הַמִּשְׁפָּט שֶׁמַּתְאִים' };
+      }
       if (n.grantShofar && !this.hasShofar) {
         this.hasShofar = true;
         // הבאנר יופיע אחרי הדיאלוג — נשמור לסימון קצר
@@ -1196,6 +1279,102 @@ export class PlayScene {
     if (this.cloudFill > 0 && this.cloudFill < 1) this.cloudFill = Math.min(1, this.cloudFill + 1 / 180);
   }
 
+  /**
+   * נס פך השמן: יהודה המכבי הולך עם השחקן ופותח איתו את השערים הכבדים; המזבח נבנה
+   * מאבנים שלמות; השער הפנימי נפתח רק אחריו; וכל אזור שהושלם חוזר לצבעו.
+   */
+  _updateHanukkah(dt, audio) {
+    if (!this.def.hanukkah) return;
+    const p = this.player;
+    for (const z of this.zones) if (z.target) z.purify = Math.min(1, z.purify + dt * 0.55);
+    if (this.menorahLit > 0) this.menorahLit = Math.min(1, this.menorahLit + dt * 0.5);
+    const judah = this.npcs.find(n => n.companion);
+    const [cityGate, innerGate] = this.gates;
+
+    // --- Judah follows on the ground, a little behind, and never walks through a closed gate ---
+    if (judah?.talked) {
+      const stay = this.def.judahStays;
+      let target = p.centerX - 70 * (p.facing || 1) - judah.w / 2;
+      if (innerGate.open && p.centerX > stay.col * 32) target = stay.col * 32;   // he guards the doorway
+      // near a closed gate he goes to push it himself, wherever the child is standing
+      const pushing = this.gates.find(g => !g.open && Math.abs(p.centerX - g.x) < 150 && (g.id !== 'inner' || this.altarBuilt));
+      if (pushing) target = pushing.x - judah.w - 8;
+      let maxX = this.map.pixelW - judah.w;
+      for (const g of this.gates) if (!g.open && judah.x < g.x) { maxX = g.x - judah.w - 6; break; }
+      target = Math.max(0, Math.min(maxX, target));
+      const dx = target - judah.x;
+      if (Math.abs(dx) > 520) judah.x = target;   // after a respawn far away, he simply catches up
+      else judah.x += Math.sign(dx) * Math.min(Math.abs(dx), Math.min(240, Math.abs(dx) * 4) * dt);
+      const col = Math.floor((judah.x + judah.w / 2) / 32);
+      // he walks on the ground: the first solid top below row 4 (the walls above gates start higher)
+      let row = this.map.rows - 1;
+      for (let r = 5; r < this.map.rows; r++) {
+        if (this.map.isSolid(col, r) && !this.map.isSolid(col, r - 1)) { row = r - 1; break; }
+      }
+      judah.y = (row + 1) * 32 - judah.h;
+      if (innerGate.open && !this._judahInside && p.centerX > (stay.col + 4) * 32) {
+        this._judahInside = true;
+        this.hud.showDialog(judah.name, stay.lines);
+      }
+    }
+
+    // --- heavy gates open only together with Judah ---
+    for (const g of this.gates) {
+      if (g.open) continue;
+      const playerNear = Math.abs(p.centerX - g.x) < 150;
+      if (!playerNear) { this._hanukkahWarn[g.id] = false; continue; }
+      if (g.id === 'inner' && !this.altarBuilt) {
+        this._warnOnce(g.id, 'קֹדֶם בּוֹנִים מִזְבֵּחַ חָדָשׁ', 'כָּךְ עָשׂוּ הַחַשְׁמוֹנָאִים: קֹדֶם הַמִּזְבֵּחַ, אַחַר כָּךְ פְּנִימָה', audio);
+        continue;
+      }
+      if (!judah?.talked) { this._warnOnce(g.id, 'הַשַּׁעַר כָּבֵד מִדַּי', 'אוּלַי יְהוּדָה הַמַּכַּבִּי יַעֲזֹר?', audio); continue; }
+      if (Math.abs(judah.x + judah.w / 2 - g.x) > 140) continue;   // wait for him to arrive
+      g.open = true;
+      for (let r = g.row; r < g.row + g.h; r++) for (let c = g.col; c < g.col + g.w; c++) this.map.setChar('action', c, r, '.');
+      this.particles.burst(g.x + 32, g.y + g.ph / 2, '#ffe9a8', 30, 200);
+      this.game.camera.shake(5);
+      audio.relic();
+      if (g.id === 'city') {
+        this._purify('city');
+        this.hud.showBanner('יַחַד פְּתַחְתֶּם אֶת הַשַּׁעַר!', 'הָעִיר חוֹזֶרֶת לְצִבְעָהּ — עַכְשָׁו אֶל הָעֲזָרָה', 2.8);
+      } else {
+        this.hud.showBanner('הַדֶּלֶת אֶל הַלְּשָׁכוֹת נִפְתְּחָה', 'מְחַפְּשִׂים פַּךְ שֶׁמֶן טָהוֹר', 2.6);
+      }
+    }
+
+    // --- the new altar of whole stones ---
+    const a = this.def.altar;
+    if (!this.altarBuilt && Math.abs(p.centerX - a.x) < 80) {
+      if (this.wholeStones >= a.required) {
+        this.altarBuilt = true;
+        this._purify('court');
+        this.score += 1000;
+        this._unlockCard('new_altar');
+        this.particles.burst(a.x, a.ground - 60, '#ffcf70', 40, 230);
+        this.game.camera.shake(4);
+        this.hud.showBanner('״אֲבָנִים שְׁלֵמוֹת תִּבְנֶה אֶת מִזְבַּח ה׳״', 'הַמִּזְבֵּחַ הֶחָדָשׁ בָּנוּי · דְּבָרִים כ״ז, ו׳', 3.4);
+        audio.levelComplete();
+      } else {
+        this._warnOnce('altar', `${this.wholeStones}/${a.required} אֲבָנִים שְׁלֵמוֹת`, 'אוֹסְפִים רַק אֲבָנִים חֲלָקוֹת, בְּלִי סִימָנֵי בַּרְזֶל', audio);
+      }
+    } else if (Math.abs(p.centerX - a.x) >= 80) this._hanukkahWarn.altar = false;
+  }
+
+  _warnOnce(key, title, sub, audio) {
+    if (this._hanukkahWarn[key]) return;
+    this._hanukkahWarn[key] = true;
+    this.hud.showBanner(title, sub, 2.6);
+    audio.denied();
+  }
+
+  _purify(id) {
+    const z = this.zones.find(x => x.id === id);
+    if (!z || z.target) return;
+    z.target = true;
+    const cx = Math.max(z.x0, Math.min(z.x1, this.player.centerX));
+    for (let i = 0; i < 5; i++) this.particles.burst(cx - 200 + i * 100, this.player.centerY - 60, ['#ffd964', '#9fd4f2', '#c8f0b0'][i % 3], 12, 180);
+  }
+
   _catchFox(f, audio) {
     f.caught = true;
     f.facing = f.x + f.w / 2 < (f.left + f.right) / 2 ? -1 : 1;   // runs home to the nearer edge
@@ -1264,7 +1443,7 @@ export class PlayScene {
       this.hud.showBanner('קודם משלימים את הקציר', `נאספו ${this.grain} מתוך ${this.def.harvest.required} אגודות`, 2);
       return;
     }
-    this.mini = createMiniGame(c.kind, { ...c.params, progress: this.challengeProgress }, this.game);
+    this.mini = createMiniGame(c.kind, { ...c.params, progress: this.challengeProgress, clues: [...this.clues] }, this.game);
     this.miniStation = { ...c, challenge: true };
     audio.menuPick();
   }
@@ -1301,6 +1480,11 @@ export class PlayScene {
   }
 
   _openStation(s, audio) {
+    if (s.quarrel && !this.sayingsKnown) {
+      this.hud.showBanner('קֹדֶם שׁוֹמְעִים מָה מְלַמֵּד הִלֵּל', 'הִלֵּל הַזָּקֵן מְחַכֶּה בִּתְחִלַּת הַסְּטָיו', 2.4);
+      audio.denied();
+      return;
+    }
     s.autoVisited = true;
     s.autoDwell = 0;
     this.mini = createMiniGame(s.kind, {
@@ -1349,10 +1533,17 @@ export class PlayScene {
         else if(newPerfect)this.score += 500;
         if(this.def.orchard||this.def.night||this.def.challengeFree)this.relicTaken=true;
         this._unlockCard(this.def.orchard?'olive_oil':this.def.night?'ner_elokim':this.def.lebanon?'quiet_building'
-          :this.def.temple?'dedication':'jericho_shofar');
+          :this.def.temple?'dedication':this.def.hanukkah?'oil_jar':this.def.herod?'herod_building':'jericho_shofar');
         if(this.def.temple)this.cloudFill=0.01;   // the cloud starts to fill the House
+        if(this.def.hanukkah){this._purify('chambers');this.menorahLit=0.01;}
+        // the ending depends on the allies: peace in every quarrel opens the special card
+        if(this.def.herod&&this.quarrelsDone>=this.stations.filter(x=>x.quarrel).length){
+          this._unlockCard('ahavat_chinam');this._afterDialog={title:'אַהֲבַת חִנָּם!',sub:'הִשְׁכַּנְתֶּם שָׁלוֹם בְּכָל הָרִיבִים — נִפְתְּחָה כַּרְטִיסִיָּה מְיֻחֶדֶת'};
+        }
         this.hud.showBanner(this.def.orchard?'השמן מוכן!':this.def.night?'נֵר אֱלֹקִים דּוֹלֵק!'
           :this.def.lebanon?'הַקִּיר שָׁלֵם — בְּלִי קוֹל!':this.def.temple?'וְהֶעָנָן מָלֵא אֶת בֵּית ה׳'
+          :this.def.hanukkah?'נֵס פַּךְ הַשֶּׁמֶן — שְׁמוֹנָה יָמִים!'
+          :this.def.herod?'הַבּוֹנֶה מַכִּיר אֶת הַבַּיִת!'
           :'קוֹל הַשּׁוֹפָר — הוּשְׁלַם!', 'הדרך אל השער פתוחה', 3);
         audio.levelComplete();
       } else {
@@ -1362,6 +1553,23 @@ export class PlayScene {
     }
 
     if (r.cancelled) return;
+
+    // A quarrel resolved: the crowd steps aside, and both people become allies for the ending.
+    if (s?.quarrel) {
+      if (!r.success) return;
+      s.done = true;
+      if (!s.rewarded) {
+        s.rewarded = true; this.stationsDone++; this.quarrelsDone++;
+        this.allies.push({ robe: s.robeA }, { robe: s.robeB });
+        if (firstReward) { this.player.heal(1); this.score += r.perfect ? 800 : 400; }
+      }
+      if (s.unblocks) for (const c of s.unblocks.cols) for (let row = s.unblocks.rows[0]; row <= s.unblocks.rows[1]; row++) this.map.setChar('action', c, row, '.');
+      this.particles.burst(s.x + s.w / 2, s.y, '#fff2b0', 30, 200);
+      audio.relic();
+      const total = this.stations.filter(x => x.quarrel).length;
+      this.hud.showBanner('הִשְׁכַּנְתֶּם שָׁלוֹם!', s.unblocks ? `הַדֶּרֶךְ פְּנוּיָה · ${this.quarrelsDone}/${total} רִיבִים` : `${this.quarrelsDone}/${total} רִיבִים · עוֹד שְׁנֵי חֲבֵרִים יַגִּיעוּ לַחֲגִיגָה`, 2.8);
+      return;
+    }
 
     if (r.success) {
       s.done = !s.repeatUntilPerfect || r.perfect;
@@ -1417,6 +1625,8 @@ export class PlayScene {
           : this.def.givon ? 'מִזְבַּח הַנְּחֹשֶׁת מְחַכֶּה בְּרֹאשׁ הַגִּבְעָה'
           : this.def.lebanon ? 'מַשְׁלִימִים אֶת הַקִּיר אֵצֶל שְׁלֹמֹה'
           : this.def.temple ? 'מְנַגְּנִים עִם הַלְוִיִּם בְּקוֹל אֶחָד'
+          : this.def.hanukkah ? 'מוֹצְאִים אֶת פַּךְ הַשֶּׁמֶן הַטָּהוֹר בַּמַּחְבּוֹא'
+          : this.def.herod ? 'מְסַיְּרִים בְּדֶגֶם הַר הַבַּיִת שֶׁעַל הַשֻּׁלְחָן'
           : 'עָלֶיךָ לִמְצֹא אֶת כְּלִי הַקֹּדֶשׁ';
         this.hud.showBanner('הַשַּׁעַר נָעוּל', msg, 2.4);
         audio.denied();
@@ -1434,7 +1644,8 @@ export class PlayScene {
     this._warnedFoxes = false;
 
     if (this.def.challenge && !this.challengeDone) {
-      this.hud.showBanner(this.def.night ? 'נוֹתְרָה הַמְּנוֹרָה' : 'נותר אתגר השופר', 'חזרו מעט שמאלה אל הסימון ולחצו Enter', 1.8);
+      this.hud.showBanner(this.def.night ? 'נוֹתְרָה הַמְּנוֹרָה' : this.def.hanukkah ? 'נוֹתַר לִמְצֹא אֶת הַפַּךְ' : this.def.herod ? 'נוֹתַר דֶּגֶם הַר הַבַּיִת' : 'נותר אתגר השופר',
+        'חזרו מעט שמאלה אל הסימון ולחצו Enter', 1.8);
       return;
     }
     this.finished = true;
@@ -1460,7 +1671,7 @@ export class PlayScene {
 
     // כל כרטיסיות השלב נפתחות בסיום — גם אם לא נאספו תוך כדי
     for (const card of codexOfLevel(meta.id)) {
-      this._unlockCard(card.id);
+      if (!card.special) this._unlockCard(card.id);   // a special card is earned only by its own ending
     }
 
     this.scenes.go('summary', {
@@ -1477,6 +1688,13 @@ export class PlayScene {
       temple: this.def.temple ? {
         rimonim: this.rimonim, total: this.pickups.filter(p => p.type === 'rimon').length,
         puzzles: this.puzzles.filter(p => p.solved).length,
+      } : null,
+      herod: this.def.herod ? {
+        peace: this.quarrelsDone, total: this.stations.filter(x => x.quarrel).length,
+        marbles: this.marbles, marbleTotal: this.pickups.filter(x => x.type === 'marble').length,
+      } : null,
+      hanukkah: this.def.hanukkah ? {
+        clues: this.clues.size, altar: this.altarBuilt, perfect: !!this.game.save.data.achievements?.[`level:11:jarSeal`]?.perfect,
       } : null,
       lebanon: this.def.lebanon ? {
         cedars: this.cedarsFound, cedarTotal: this.pickups.filter(p => p.type === 'cedar').length,
@@ -1513,6 +1731,10 @@ export class PlayScene {
       drawLebanonBackdrop(ctx, W, H, camX, camY, this.t);
     } else if (this.def.temple) {
       drawTempleBackdrop(ctx, W, H, camX, camY, this.t, this.cloudFill);
+    } else if (this.def.hanukkah) {
+      drawHanukkahBackdrop(ctx, W, H, camX, camY, this.t, this.menorahLit);
+    } else if (this.def.herod) {
+      drawHerodBackdrop(ctx, W, H, camX, camY, this.t);
     } else if (this.def.givon) {
       // The dream sky fades in over three tiles at each edge of the dream section.
       drawGivonMorning(ctx, W, H, camX, camY, this.t);
@@ -1541,7 +1763,7 @@ export class PlayScene {
     if (this.def.gilgal) drawGilgalBackdrop(ctx, W, H, camX, this.t);
     else if (this.def.waterWalls) this._drawWaterWalls(ctx, W, H, camX, camY);
     else if (!this.def.night && !this.def.stealth && !this.def.givon && !this.def.lebanon && !this.def.temple
-      && this.meta.id !== 1 && this.meta.id !== 5) this._cloudPillar(ctx, W, H, camX);
+      && !this.def.hanukkah && !this.def.herod && this.meta.id !== 1 && this.meta.id !== 5) this._cloudPillar(ctx, W, H, camX);
     const decor = this.def.decor;
     if (decor) {
       drawCrowd(ctx, decor.crowd[0], decor.crowd[1], decor.ground, camX, camY, this.t);
@@ -1556,6 +1778,18 @@ export class PlayScene {
     if (this.def.cave) drawCave(ctx, this.def.cave, camX, camY);
     if (this.def.vineyard) drawVines(ctx, this.def.vineyard.x0 + 48, this.def.vineyard.x1, this.def.vineyard.y, camX, camY);
     if (this.def.altarAt) drawBronzeAltar(ctx, this.def.altarAt * 32, 7 * 32, camX, camY, this.t);
+    if (this.def.hanukkah) {
+      const a = this.def.altar, m = this.def.menorahAt;
+      drawAltarSite(ctx, a, camX, camY, this.wholeStones, a.required, this.altarBuilt, this.t);
+      drawRestoredMenorah(ctx, m.x, m.ground, camX, camY, this.menorahLit, this.t);
+    }
+    if (this.def.herod) {
+      const d = this.def;
+      for (const c of d.stoaColumns) drawStoaColumn(ctx, c * 32 + 16, 4 * 32, 15 * 32, camX, camY);
+      drawSoreg(ctx, d.soreg.x0, d.soreg.x1, d.soreg.ground, camX, camY, d.soreg.sign);
+      drawFifteenSteps(ctx, d.steps.x0, 32, 32 * 3 / 15, d.steps.ground, camX, camY, this.t);
+      drawAllies(ctx, this.allies, d.alliesAt.x, d.alliesAt.ground, camX, camY, this.t);
+    }
     for (const m of this.movers) {
       if (!cam.isVisible(m.x - 20, m.y - 30, m.w + 40, 60)) continue;
       if (m.raft) drawRaft(ctx, m, camX, camY);
@@ -1594,6 +1828,11 @@ export class PlayScene {
         this._stationMarker(ctx, s, camX, camY);
         continue;
       }
+      if (s.quarrel) {
+        drawQuarrelPair(ctx, s, camX, camY, this.t, s.done);
+        this._stationMarker(ctx, s, camX, camY);
+        continue;
+      }
       drawNPC(ctx, s.x - camX, s.y - camY, s.w, s.h, {
         robe: s.robe, sash: s.sash, t: this.t, role: s.role,
         beard: s.beard !== false, veil: !!s.veil, beardColor: s.beardColor,
@@ -1617,6 +1856,8 @@ export class PlayScene {
       else if(this.def.night)drawMenorahStand(ctx,this.def.challenge,camX,camY,this.challengeDone,this.t);
       else if(this.def.lebanon)drawStoneSite(ctx,this.def.challenge,camX,camY,this.challengeDone,this.t);
       else if(this.def.temple)this._drawLevitesStage(ctx,this.def.challenge,camX,camY);
+      else if(this.def.hanukkah)drawJarNiche(ctx,this.def.challenge,camX,camY,this.challengeDone,this.t);
+      else if(this.def.herod)drawModelTable(ctx,this.def.challenge,camX,camY,this.challengeDone,this.t);
       else drawShofarChallenge(ctx, this.def.challenge, camX, camY, this.challengeDone, this.t);
     }
     const ex = this.def.exit;
@@ -1685,6 +1926,7 @@ export class PlayScene {
     // רמז מעל קירות מים סגורים
     this._drawWaterGateHints(ctx, camX, camY);
     if (this.def.night) this._drawNight(ctx, W, H, camX, camY);
+    if (this.def.hanukkah) drawPurifyOverlay(ctx, this.zones, camX, W, H);
 
     // 15. HUD
     this.hud.draw(ctx, {
@@ -1725,6 +1967,29 @@ export class PlayScene {
       text(ctx, `${this.rimonim}/${this.pickups.filter(p => p.type === 'rimon').length}`, W - 182, 38, { size: 20, color: '#3e492b', outline: null });
       text(ctx, '☀', W - 112, 38, { size: 22, color: '#d48a2a', outline: null });
       text(ctx, `${this.puzzles.filter(p => p.solved).length}/${this.puzzles.length}`, W - 62, 38, { size: 20, color: '#3e492b', outline: null });
+    }
+    if (this.def.hanukkah) {
+      // four clue seals (lit when found) and, until the altar stands, the whole-stone count
+      drawParchment(ctx, W - 300, 8, 285, 65);
+      CLUE_ORDER.forEach((id, i) => {
+        const x = W - 42 - i * 40, on = this.clues.has(id);
+        if (on) drawClueScroll(ctx, x - 12, 26, 24, this.t);
+        else text(ctx, '?', x, 38, { size: 20, color: 'rgba(80,64,40,0.45)', outline: null });
+      });
+      if (!this.altarBuilt && this.gates[0].open) {
+        drawWholeStone(ctx, W - 284, 26, 24, 0);
+        text(ctx, `${this.wholeStones}/${this.def.altar.required}`, W - 222, 38, { size: 18, color: '#3e492b', outline: null });
+      } else if (this.altarBuilt) {
+        text(ctx, '✓ מִזְבֵּחַ', W - 232, 38, { size: 16, color: '#57794c', outline: null });
+      }
+    }
+    if (this.def.herod) {
+      drawParchment(ctx, W - 270, 8, 255, 65);
+      drawMarble(ctx, W - 258, 26, 24, 0);
+      text(ctx, `${this.marbles}/${this.pickups.filter(p => p.type === 'marble').length}`, W - 200, 38, { size: 18, color: '#3e492b', outline: null });
+      text(ctx, '🤝', W - 130, 38, { size: 20, outline: null });
+      text(ctx, `${this.quarrelsDone}/${this.stations.filter(s => s.quarrel).length}`, W - 92, 38, { size: 18, color: '#3e492b', outline: null });
+      text(ctx, this.sayingsKnown ? '📜' : '·', W - 42, 38, { size: 18, color: '#8a7a5a', outline: null });
     }
     if (this.def.lebanon) {
       drawParchment(ctx, W - 250, 8, 235, 65);

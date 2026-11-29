@@ -210,7 +210,7 @@ check('altar hint appears on the third wrong drop and survives reselecting', () 
   a.drop('altar', wrong);
   assert.equal(a.scene.locationHintVisible, true);
   assert.equal(a.scene.placed.has('altar'), false);
-  assert.match(a.scene.feedback, /סימון חיוור/);
+  assert.match(a.scene.feedback, /סימון התכלת/);
   a.scene._pick(part('court'));
   assert.equal(a.scene.locationHintVisible, false);
   a.scene._pick(part('altar'));

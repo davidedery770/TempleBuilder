@@ -15,6 +15,8 @@ import { drawOilJug } from '../core/shilohNightArt.js';
 import { drawProverbScroll } from '../core/givonArt.js';
 import { drawCedarBeam, drawHewnStone } from '../core/lebanonArt.js';
 import { drawGoldPomegranate } from '../core/templeArt.js';
+import { drawWholeStone, drawIronStone, drawClueScroll } from '../core/hanukkahArt.js';
+import { drawMarble } from '../core/herodArt.js';
 
 /** המצרך של תרומה (ערך, שם וקבוצה מתוך data/materials.js) */
 const materialOf = (kind) => getMaterial(kind) || getMaterial('gold');
@@ -64,7 +66,8 @@ export class Pickup {
     if (this.type === 'olive') return 150;
     if (this.type === 'oil') return 100;
     if (this.type === 'proverb') return 150;
-    if (this.type === 'cedar' || this.type === 'hewn' || this.type === 'rimon') return 150;
+    if (this.type === 'cedar' || this.type === 'hewn' || this.type === 'rimon' || this.type === 'wholeStone' || this.type === 'marble') return 150;
+    if (this.type === 'clue') return 300;
     return 0;
   }
 
@@ -106,6 +109,18 @@ export class Pickup {
         break;
       case 'rimon':
         drawGoldPomegranate(ctx, px, py, this.size, this._t);
+        break;
+      case 'wholeStone':
+        drawWholeStone(ctx, px, py, this.size, this._t);
+        break;
+      case 'ironStone':
+        drawIronStone(ctx, px, py, this.size, this._t, this.rejected);
+        break;
+      case 'clue':
+        drawClueScroll(ctx, px, py, this.size, this._t);
+        break;
+      case 'marble':
+        drawMarble(ctx, px, py, this.size, this._t);
         break;
       case 'grain':
         drawGrain(ctx, px, py, this.size, this._t);

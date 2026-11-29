@@ -210,15 +210,15 @@ export const LEVELS = [
     subtitle: 'המקדש מחולל, והצבע חוזר עם הטיהור',
     relic: { id: 'oilJar', name: 'פַּךְ הַשֶּׁמֶן הֶחָתוּם', icon: '🏺' },
     npc: 'יְהוּדָה הַמַּכַּבִּי',
-    mechanic: 'טיהור ושינוי פלטה',
+    mechanic: 'טיהור שמחזיר צבע, מזבח מאבנים שלמות וחיפוש הפך לפי רמזים',
     palette: {
-      skyTop: '#4a4a52', skyBot: '#8a8278',
-      far: '#6a6258', mid: '#524c44', near: '#3a3630',
-      ground: '#6a6052', groundDark: '#3e382e',
+      skyTop: '#5aa6dc', skyBot: '#f6ead0',
+      far: '#9fbf8c', mid: '#e2cfa2', near: '#c6aa72',
+      ground: '#e2cfa2', groundDark: '#a88a5a',
       accent: '#c9a227', gold: '#ffd24a',
     },
     isBossLevel: false,
-    ready: false,
+    ready: true,
   },
   {
     id: 12, chapter: 6,
@@ -227,7 +227,7 @@ export const LEVELS = [
     subtitle: 'מי שלא ראה בניין הורדוס, לא ראה בניין נאה',
     relic: { id: 'marble', name: 'אַבְנֵי הַשַּׁיִשׁ', icon: '🔷' },
     npc: 'הִלֵּל הַזָּקֵן',
-    mechanic: 'שכנוע במקום לחימה',
+    mechanic: 'משכינים שלום במשנתו של הלל, ודגם הר הבית בתלת־ממד',
     palette: {
       skyTop: '#6aa8d0', skyBot: '#e8f0f8',
       far: '#c9d8e8', mid: '#a8bcd0', near: '#7a8fa8',
@@ -235,7 +235,7 @@ export const LEVELS = [
       accent: '#3f8fd0', gold: '#ffd24a',
     },
     isBossLevel: true,
-    ready: false,
+    ready: true,
   },
   {
     id: 13, chapter: 7,

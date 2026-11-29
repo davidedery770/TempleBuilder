@@ -30,6 +30,26 @@ const HARVEST_B = [
 ];
 
 export const MUSIC_THEMES = {
+  // Grand and bright, with a gentle middle phrase — the splendour, and the call to peace beneath it.
+  herod: {
+    label: 'תפארת הורדוס — אוהב שלום ורודף שלום', bpm: 96, scale: MAJOR, tonic: 207.65,
+    form: [[0,_,4,_,7,_,4,_,5,_,7,_,9,_,_,_,7,_,5,_,4,_,2,_,4,_,_,_,0,_,_,_],
+      [2,_,_,4,5,_,4,_,2,_,1,_,2,_,_,_,4,_,5,_,7,_,5,_,4,_,2,_,0,_,_,_]],
+    bass: [0,5,3,4,0,5,4,0], voice: 'triangle', lead: 0.064, echo: 0.018,
+    bassGain: 0.044, drone: 0.016, noteLength: 0.78,
+    arpeggio: [0,4,7,9,7,4,2,4], arpeggioGain: 0.02,
+    drums: { beats: [0, 4], taps: [2, 6], gain: 0.065, filter: 2100 },
+  },
+  // Opens in minor (the defiled House) and lifts to the major degrees in the second phrase.
+  hanukkah: {
+    label: 'נס פך השמן — מאפלה לאורה', bpm: 88, scale: MINOR, tonic: 220,
+    form: [[0,_,2,_,3,_,4,_,3,_,2,_,0,_,_,_,2,_,3,_,4,_,6,_,4,_,3,_,2,_,_,_],
+      [4,_,_,6,7,_,6,_,4,_,3,_,4,_,_,_,7,_,6,_,4,_,3,_,2,_,1,_,0,_,_,_]],
+    bass: [0,3,4,0,5,4,3,0], voice: 'triangle', lead: 0.062, echo: 0.02,
+    bassGain: 0.044, drone: 0.02, noteLength: 0.84,
+    arpeggio: [0,2,4,7,4,2,0,4], arpeggioGain: 0.018,
+    drums: { beats: [0, 4], taps: [6], gain: 0.06, filter: 1700 },
+  },
   dedication: {
     label: 'חנוכת הבית — כי לעולם חסדו', bpm: 92, scale: MAJOR, tonic: 196,
     form: [[0,_,4,_,7,_,4,_,5,_,4,_,2,_,_,_,4,_,5,_,7,_,9,_,7,_,5,_,4,_,_,_],
@@ -117,5 +137,5 @@ export function themeForScene(name, levelId = 1) {
   if (name === 'camp') return 'desert';
   if (name === 'construction') return 'sanctuary';
   if (name !== 'play') return 'menu';
-  return ({ 1: 'desert', 2: 'sanctuary', 3: 'jordan', 4: 'gilgal', 5:'shiloh', 6:'shilohCourt', 7:'nob', 8:'givon', 9:'lebanon', 10:'dedication' })[levelId] || 'desert';
+  return ({ 1: 'desert', 2: 'sanctuary', 3: 'jordan', 4: 'gilgal', 5:'shiloh', 6:'shilohCourt', 7:'nob', 8:'givon', 9:'lebanon', 10:'dedication', 11:'hanukkah', 12:'herod' })[levelId] || 'desert';
 }

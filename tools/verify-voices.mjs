@@ -4,11 +4,21 @@ import { createHash } from 'node:crypto';
 import { Voice } from '../src/core/voice.js';
 import { Music } from '../src/core/music.js';
 import { VOICE_FILES } from '../src/data/voiceManifest.js';
-import { VOICE_PROFILES, narrationForGame, profileForSpeaker } from '../src/data/voiceText.js';
+import { VOICE_PROFILES, narrationForGame, profileForSpeaker, voiceId } from '../src/data/voiceText.js';
 import { buildLevel01 } from '../src/data/level01.js';
 import { buildLevel03 } from '../src/data/level03.js';
 import { buildLevel04 } from '../src/data/level04.js';
 import { buildLevel05 } from '../src/data/level05.js';
+import { buildLevel06 } from '../src/data/level06.js';
+import { buildLevel07 } from '../src/data/level07.js';
+import { buildLevel08 } from '../src/data/level08.js';
+import { buildLevel09 } from '../src/data/level09.js';
+import { buildLevel10 } from '../src/data/level10.js';
+import { buildLevel11 } from '../src/data/level11.js';
+import { buildLevel12 } from '../src/data/level12.js';
+import { JarSealGame, voiceLines as jarSealLines } from '../src/minigames/jarSeal.js';
+import { QuarrelGame, voiceLines as quarrelLines } from '../src/minigames/quarrel.js';
+import { TempleModelGame, voiceLines as modelLines } from '../src/minigames/templeModel.js';
 import { BUILD_PARTS, targetPoint } from '../src/data/level02.js';
 import { CODEX } from '../src/data/codex.js';
 import { TRIVIA } from '../src/data/trivia.js';
@@ -91,6 +101,23 @@ await check('all dialogue pages and randomized trivia choices in stages 1, 3, 4 
         mini.phase = 'between'; covered();
       }
     }
+  }
+});
+await check('stages 6–12: every dialogue page, quiz text and new learning game line is voiced', () => {
+  for (const builder of [buildLevel06, buildLevel07, buildLevel08, buildLevel09, buildLevel10, buildLevel11, buildLevel12]) {
+    const level = builder();
+    for (const npc of level.npcs) for (let page = 0; page < (npc.lines || []).length; page++) {
+      game.scenes.current = { hud: { dialog: { speaker: npc.name, lines: npc.lines, page } } };
+      covered();
+    }
+    if (level.stations.some(s => s.kind === 'trivia')) {
+      const profile = profileForSpeaker(level.stations.find(s => s.kind === 'trivia').params.speaker);
+      for (const q of TRIVIA[level.id]) for (const text of [q.q, ...q.options, q.explain]) assert.ok(VOICE_FILES[voiceId(profile, text)], text);
+    }
+  }
+  for (const [Mini, lines, params] of [[JarSealGame, jarSealLines, { speaker: 'יְהוּדָה הַמַּכַּבִּי' }], [QuarrelGame, quarrelLines, {}], [TempleModelGame, modelLines, { forcePlan: true }]]) {
+    const profile = profileForSpeaker(new Mini({}, params).speaker);
+    for (const text of lines()) assert.ok(VOICE_FILES[voiceId(profile, text)], `${Mini.name}: ${text}`);
   }
 });
 await check('shofar instructions and feedback, museum locks, and summary cards are covered', () => {

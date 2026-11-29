@@ -14,6 +14,8 @@ export const VOICE_PROFILES = {
   narrator: { voice: 'he-IL-HilaNeural', rate: '+0%', pitch: '-3Hz', label: 'קריינית המוזיאון' },
   workshop: { voice: 'he-IL-AvriNeural', rate: '+0%', pitch: '+0Hz', label: 'מדריך הסדנה' },
   hannah: { voice:'he-IL-HilaNeural',rate:'-6%',pitch:'-3Hz',label:'חנה — קול שקט וחם' },
+  judah: { voice: 'he-IL-AvriNeural', rate: '+4%', pitch: '-4Hz', label: 'יהודה המכבי — נחוש וחם' },
+  hillel: { voice: 'he-IL-AvriNeural', rate: '-10%', pitch: '-10Hz', label: 'הלל הזקן — רך וסבלני' },
 };
 
 export function profileForSpeaker(speaker = '') {
@@ -23,6 +25,9 @@ export function profileForSpeaker(speaker = '') {
   if (name.includes('אלעזר')) return 'elazar';
   if (/(^|\s)חנה($|\s)/.test(name)) return 'hannah';
   if (name.includes('מדריך הסדנה')) return 'workshop';
+  if (name.includes('יהודה המכבי')) return 'judah';
+  if (name.includes('הלל הזקן')) return 'hillel';
+  if (name.includes('מגלת רמז') || name.includes('מגילת רמז')) return 'narrator';
   if (/אשה|חכמת|אורג/.test(name)) return 'weaver';
   if (/סופר/.test(name)) return 'scribe';
   if (/נשיא|לוי/.test(name)) return 'prince';

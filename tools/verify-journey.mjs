@@ -137,7 +137,7 @@ check('Gilgal has a new map, safe teaching field, enough sourced questions, and 
   const d = buildLevel04();
   assert.notDeepEqual(d.action, buildLevel03().action);
   assert.equal(d.pickups.filter(p => p.type === 'grain').length, d.harvest.required);
-  assert.ok(TRIVIA[4].length >= d.stations.reduce((n, s) => n + s.params.count, 0));
+  assert.ok(TRIVIA[4].length >= d.stations.filter(s => s.kind === 'trivia').reduce((n, s) => n + s.params.count, 0));
   assert.ok(TRIVIA[4].every(q => q.options.length === 4 && q.source));
   const f = d.fields[0];
   assert.ok(d.enemies.every(e => e.x > f.x + f.w));

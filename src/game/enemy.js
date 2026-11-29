@@ -16,6 +16,8 @@ import { drawScorpion, drawAmalekite, glow } from '../core/art.js';
 import { drawRiverFish, drawFieldGuard } from '../core/natureArt.js';
 import { drawBat } from '../core/shilohNightArt.js';
 import { drawCrow, drawCrab } from '../core/lebanonArt.js';
+import { drawSmoke, drawMouse } from '../core/hanukkahArt.js';
+import { drawDove, drawGoat } from '../core/herodArt.js';
 
 const GRAVITY  = 2000;
 const MAX_FALL = 900;
@@ -46,6 +48,20 @@ const TYPES = {
   },
   crab: {
     w: 26, h: 18, speed: 38, damage: 1, aggressive: false, draw: drawCrab,
+  },
+  // שלב 11: ענן עשן אפור (סמל הטומאה) שאור מפזר, ועכבר קטן בלשכות
+  smoke: {
+    w: 34, h: 26, speed: 54, damage: 1, aggressive: false, fly: true, bob: 18, draw: drawSmoke,
+  },
+  mouse: {
+    w: 26, h: 18, speed: 64, damage: 1, aggressive: false, draw: drawMouse,
+  },
+  // שלב 12: יונה שנבהלה וגדי שברח מהדוכנים — ההמולה של הר הבית, לא אויבים
+  dove: {
+    w: 30, h: 18, speed: 70, damage: 1, aggressive: false, fly: true, bob: 14, draw: drawDove,
+  },
+  goat: {
+    w: 30, h: 30, speed: 56, damage: 1, aggressive: false, draw: drawGoat,
   },
   scorpion: {
     w: 26, h: 20,
